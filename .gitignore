@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Environment
+.env
+.env.local
+
+# Logs
+logs/
+*.log
+appium.log
+
+# Build
+dist/
+build/
+
+# IDE
+.idea/
+.vscode/
+
+# Apps (binary files)
+apps/
+
+# Reports
+allure-results/
+allure-report/
+ctrl/
+
+# Screenshots
+screenshots/

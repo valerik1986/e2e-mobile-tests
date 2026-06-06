@@ -1,0 +1,13 @@
+{
+  "android": {
+    "platformName": "Android",
+    "appium:automationName": "UiAutomator2",
+    "appium:udid": "emulator-5554",
+    "appium:app": "d:/test/e2e-mobile-tests/apps/android/Test.apk",
+    "appium:appPackage": "com.socialnmobile.dictapps.notepad.color.note",
+    "appium:appActivity": "com.socialnmobile.colornote.activity.Main",
+    "appium:autoGrantPermissions": true,
+    "appium:noReset": false,
+    "appium:newCommandTimeout": 300
+  }
+}
