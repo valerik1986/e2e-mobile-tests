@@ -1,67 +1,66 @@
 # ColorNote — mobile E2E
 
-Автотесты на WDIO + Appium. Пока только Android, APK лежит в `apps/android/Test.apk`.
+WDIO + Appium end-to-end tests. Android only for now. APK path: `apps/android/Test.apk`.
 
-## Как запустить
+## How to run
 
-Нужны: Node 18+, запущенный эмулятор (`adb devices`), Appium.
+Requirements: Node 18+, running emulator (`adb devices`), Appium.
 
 ```bash
-
 npm run test:android:first-launch
 npm run test:android:main
 npm run test:android:note-smoke
 npm run test:android
 ```
 
-Для first-launch важно `AUTO_GRANT_PERMISSIONS=false` — иначе системный popup с уведомлениями не покажется. В скрипте `test:android:first-launch` это уже выставлено.
+For first-launch tests, `AUTO_GRANT_PERMISSIONS=false` is required — otherwise the system notification popup won't show. The `test:android:first-launch` script already sets this.
 
 ---
 
-## С чем столкнулся и как решил
+## Challenges and fixes
 
-**Неправильная activity** — в документации был неверный класс. Нашел рабочий через `adb shell cmd package resolve-activity`: `com.socialnmobile.colornote.activity.Main`.
+**Wrong activity** — docs had the wrong launcher class. Found the correct one via `adb shell cmd package resolve-activity`: `com.socialnmobile.colornote.activity.Main`.
 
-**WDIO на Windows** — падал из-за отсутствующего `@esbuild/win32-x64`, добавил в devDependencies.
+**WDIO on Windows** — failed due to missing `@esbuild/win32-x64`. Added it to devDependencies.
 
-**Переустановка APK на каждый прогон** — ловил `INSTALL_FAILED_UPDATE_INCOMPATIBLE`. Для обычных прогонов: `NO_RESET=true` + `SKIP_APP_INSTALL=true`.
+**Reinstalling APK on every run** — hit `INSTALL_FAILED_UPDATE_INCOMPATIBLE`. For regular runs use `NO_RESET=true` + `SKIP_APP_INSTALL=true`.
 
-**Флаки на главном экране** — после переключения табов следующий тест иногда стартовал не на Notes. Помог `restartApp()` в `beforeEach`.
+**Flaky main screen tests** — after switching tabs, the next test sometimes didn't start on Notes. Fixed with `restartApp()` in `beforeEach`.
 
-**Удаление заметки** — long press через `getRect` не работал в WDIO. Рабочий вариант — `mobile: longClickGesture`.
+**Deleting a note** — long press via `getRect` didn't work in WDIO. `mobile: longClickGesture` works reliably.
 
-**Toast «Saved»** — без `enableNotificationListener` toast не виден в UI-дереве. Включил в capabilities и добавил polling.
+**"Saved" toast** — without `enableNotificationListener` the toast isn't visible in the UI tree. Enabled it in capabilities and added polling.
 
-**Текст «Don't allow»** — в приложении типографский апостроф `’`, не обычный `'`. В data используем unicode `\u2019`.
+**"Don't allow" button text** — the app uses a typographic apostrophe `’`, not a straight `'`. We use unicode `\u2019` in test data.
 
-**Счётчик при выделении заметки** — ждать `1/1` нельзя, если на эмуляторе остались старые заметки. Проверяем формат `1/N`.
+**Selection counter** — can't assert `1/1` when old notes are left on the emulator. We check the `1/N` format instead.
 
-**Sort popup** — тест не должен требовать empty state. Достаточно дождаться кнопки Sort и проверить popup отдельно.
-
----
-
-## Почему сделал так
-
-**Page Object** — в spec только шаги, вся работа с UI в page objects. Локаторы и тексты вынесены в отдельные файлы.
-
-**First launch отдельно** — notifications + welcome вынес в `FirstLaunchPage`, чтобы не раздувать main screen.
-
-**Smoke по заметкам** — три независимых теста (каждый сам создаёт заметку) и один сквозной create → edit → delete. Так проще дебажить и видеть полный user flow.
-
-**Удаление** — long press на списке → Delete внизу → OK, не через меню внутри заметки.
-
-**Первый запуск** — popup и onboarding закрываем только если они реально на экране. Обычные прогоны идут с уже пройденным onboarding.
-
-**Уникальные заголовки заметок** — к title добавляем timestamp, чтобы прогоны не мешали друг другу.
+**Sort popup** — the test shouldn't require an empty state. Waiting for the Sort button and verifying the popup separately is enough.
 
 ---
 
-## Ограничения
+## Implementation decisions
 
-- iOS не делал — в локаторах заглушки.
-- first-launch тесты каждый раз чистят данные приложения (`pm clear`).
-- Заметки ищем по тексту заголовка — при похожих названиях может промахнуться.
-- Не автоматизировал: полный tutorial до конца, вкладки Calendar/Search/More.
-- CI нет — только локальный прогон, один инстанс за раз.
+**Page Object Model** — specs contain steps only; UI logic lives in page objects. Locators and expected texts are in separate files.
 
-Последний зелёный прогон: **20/20** (firstLaunch 9, mainScreen 7, noteSmoke 4), emulator-5554, Android 16.
+**First launch split out** — notifications and welcome onboarding moved to `FirstLaunchPage` so main screen doesn't get bloated.
+
+**Note smoke tests** — three independent tests (each creates its own note) plus one end-to-end create → edit → delete flow. Easier to debug, still covers the full user path.
+
+**Delete flow** — long press on the list → Delete in the bottom toolbar → OK, not via the in-note menu.
+
+**First launch handling** — popup and onboarding are dismissed only when actually visible. Regular runs assume onboarding is already completed.
+
+**Unique note titles** — timestamp suffix on titles so runs don't interfere with each other.
+
+---
+
+## Limitations
+
+- iOS not implemented — locator stubs only.
+- first-launch tests clear app data on every run (`pm clear`).
+- Notes are found by title text — can miss with similar names.
+- Not automated: full tutorial flow, Calendar/Search/More tabs.
+- No CI yet — local runs only, one instance at a time.
+
+Last green run: **20/20** (firstLaunch 9, mainScreen 7, noteSmoke 4), emulator-5554, Android 16.
